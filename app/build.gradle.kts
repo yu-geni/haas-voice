@@ -16,6 +16,19 @@ android {
         versionCode = build
         versionName = "0.1.$build"
         ndk { abiFilters += "arm64-v8a" }
+        externalNativeBuild {
+            cmake {
+                arguments += listOf("-DANDROID_STL=c++_static")
+            }
+        }
+    }
+
+    // haas-gguf（Haas-ja の公式 C++ 実装）を JNI ライブラリとしてビルドする
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     // 固定の鍵で署名して、毎回アンインストールせずに上書き更新できるようにする。

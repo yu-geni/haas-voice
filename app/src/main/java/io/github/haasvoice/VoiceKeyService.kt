@@ -102,7 +102,7 @@ class VoiceKeyService : AccessibilityService() {
             return
         }
         if (!ModelManager.isReady(this)) {
-            toast("先にアプリを開いてモデルをダウンロードしてください")
+            toast("先にアプリを開いて Haas-ja-v1.5 のモデルをダウンロードしてください")
             return
         }
         try {

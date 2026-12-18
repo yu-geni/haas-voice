@@ -32,6 +32,8 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // v1.0（ONNX 版）はもう使わないので、残っていれば消して容量を空ける
+        thread(name = "cleanup") { ModelManager.deleteOldModel(applicationContext) }
         val pad = (16 * resources.displayMetrics.density).toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -70,7 +72,7 @@ class MainActivity : Activity() {
         text("① マイクと通知を許可", 17f)
         button("許可する") { requestPermissions() }
 
-        text("② 音声認識モデルをダウンロード（Haas-jaを使う場合。約460MB・初回のみ。Wi-Fi推奨）", 17f)
+        text("② 音声認識モデル Haas-ja-v1.5 をダウンロード（Haas-jaを使う場合。${ModelManager.SIZE_LABEL}・初回のみ。Wi-Fi推奨）", 17f)
         downloadButton = button("ダウンロード") { startDownload() }
         root.addView(CheckBox(this).apply {
             text = "モデルを常にメモリに読み込んでおく（認識が少し速くなりますが、約0.5〜1GB使い続けます）"
@@ -82,6 +84,33 @@ class MainActivity : Activity() {
             }
         })
         text("オフのときは、使い終わって1分たつとモデルをメモリから外します。", 13f)
+
+        text("書き起こし方（Haas-ja）", 17f)
+        val modes = RadioGroup(this)
+        Mode.entries.forEach { mode ->
+            modes.addView(RadioButton(this).apply {
+                id = View.generateViewId()
+                text = mode.label
+                isChecked = Prefs.mode(this@MainActivity) == mode
+                setOnClickListener { Prefs.setMode(this@MainActivity, mode) }
+            })
+        }
+        root.addView(modes)
+
+        text("よく使う言葉（Haas-ja）", 17f)
+        text("固有名詞などを1行に1つ「表記=読み」の形で書くと、その言葉で認識されやすくなります。読みが複数あるときは「、」で区切ります。例：Haas=ハース、ハウス", 13f)
+        root.addView(EditText(this).apply {
+            hint = "Claude=クロード"
+            minLines = 2
+            setText(Prefs.wordsText(this@MainActivity))
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    Prefs.setWordsText(this@MainActivity, s?.toString() ?: "")
+                }
+            })
+        })
 
         text("③ ユーザー補助で「Haas音声入力（音量キー）」をオンにする", 17f)
         text("設定 → ユーザー補助 → インストール済みのアプリ。オンにできない場合は、アプリ情報の右上「︙」→「制限付き設定を許可」を先に押してください。", 13f)

@@ -11,7 +11,8 @@ permissions:
   contents: read
 
 env:
-  SHERPA_ONNX_VERSION: v1.13.6
+  # third-intelligence/Haas-ASR（Haas-ja-v1.5 公開時点, 2026-12-18）
+  HAAS_ASR_COMMIT: b4c7a4febb51c91ca8ec9d11e1851ae61022866c
 
 jobs:
   build:
@@ -28,29 +29,14 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Fetch sherpa-onnx native libraries
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Fetch haas-gguf sources (Haas-ASR)
         run: |
-          asset=$(gh release view "$SHERPA_ONNX_VERSION" -R k2-fsa/sherpa-onnx --json assets \
-            -q '.assets[].name' | grep -E '^sherpa-onnx-v[0-9.]+-android\.tar\.bz2$' | head -1)
-          echo "asset: $asset"
-          gh release download "$SHERPA_ONNX_VERSION" -R k2-fsa/sherpa-onnx -p "$asset" -D /tmp/sherpa
-          mkdir -p /tmp/sherpa/x && tar xjf "/tmp/sherpa/$asset" -C /tmp/sherpa/x
-          so_dir=$(dirname "$(find /tmp/sherpa/x -path '*arm64-v8a*' -name 'libsherpa-onnx-jni.so' | head -1)")
-          mkdir -p app/src/main/jniLibs/arm64-v8a
-          cp "$so_dir"/*.so app/src/main/jniLibs/arm64-v8a/
-          ls -la app/src/main/jniLibs/arm64-v8a
-
-      - name: Fetch sherpa-onnx Kotlin API
-        run: |
-          git clone --depth 1 --branch "$SHERPA_ONNX_VERSION" --filter=blob:none --sparse \
-            https://github.com/k2-fsa/sherpa-onnx /tmp/sherpa-src
-          git -C /tmp/sherpa-src sparse-checkout set sherpa-onnx/kotlin-api
-          dest=app/src/main/java/com/k2fsa/sherpa/onnx
-          mkdir -p "$dest"
-          cp /tmp/sherpa-src/sherpa-onnx/kotlin-api/*.kt "$dest"/
-          ls "$dest"
+          git init -q app/src/main/cpp/haas-asr
+          cd app/src/main/cpp/haas-asr
+          git remote add origin https://github.com/third-intelligence/Haas-ASR.git
+          git fetch -q --depth 1 origin "$HAAS_ASR_COMMIT"
+          git checkout -q FETCH_HEAD
+          ls ondevice/gguf/src
 
       - name: Prepare signing key
         id: signing
