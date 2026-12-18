@@ -38,6 +38,15 @@ jobs:
           git checkout -q FETCH_HEAD
           ls ondevice/gguf/src
 
+      - name: Install the NDK
+        # Gradle に任せるとダウンロードが壊れたときにそのまま失敗するので、先に入れて失敗したらやり直す
+        run: |
+          for wait in 0 10 30; do
+            sleep "$wait"
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;27.0.12077973" >/dev/null && exit 0
+          done
+          exit 1
+
       - name: Prepare signing key
         id: signing
         env:
